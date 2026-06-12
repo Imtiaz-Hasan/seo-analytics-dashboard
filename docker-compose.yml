@@ -1,0 +1,106 @@
+# Full stack: app (php artisan serve) + MySQL + ClickHouse + queue worker + scheduler.
+# Quick start:  cp .env.example .env && docker compose up
+# Then open http://localhost:8000 and log in with the demo admin (see README).
+
+# Minimal container env the ENTRYPOINT SHELL needs (its wait-for-db/clickhouse
+# loops read these via getenv, and it branches on DEMO_MODE). Everything else
+# (APP_*, DB_DATABASE, drivers, ClickHouse creds, APP_KEY) is read by Laravel
+# from the mounted .env file - `php artisan serve` forwards the .env file to its
+# request workers, and the bootstrap artisan commands read it too.
+#
+# Deliberately NOT set here: APP_ENV. Injecting it as a real OS env var would
+# override PHPUnit's APP_ENV=testing during `docker compose exec app php artisan
+# test` (PHPUnit cannot override an OS env var), leaving CSRF enabled and breaking
+# every POST test. Values are interpolated from .env so it stays the source of truth.
+x-app-env: &app-env
+  DEMO_MODE: ${DEMO_MODE:-true}
+  DB_HOST: db
+  DB_PORT: 3306
+  DB_USERNAME: ${DB_USERNAME:-seo}
+  DB_PASSWORD: ${DB_PASSWORD:-secret}
+  CLICKHOUSE_HOST: clickhouse
+  CLICKHOUSE_PORT: 8123
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: seo-analytics-dashboard
+    environment:
+      <<: *app-env
+      CONTAINER_ROLE: app
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./.env:/var/www/html/.env
+    depends_on:
+      db:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+    restart: unless-stopped
+
+  queue:
+    image: seo-analytics-dashboard
+    command: php artisan queue:work --tries=3 --timeout=1800
+    environment:
+      <<: *app-env
+      CONTAINER_ROLE: queue
+    volumes:
+      - ./.env:/var/www/html/.env
+    depends_on:
+      app:
+        condition: service_started
+    restart: unless-stopped
+
+  scheduler:
+    image: seo-analytics-dashboard
+    command: php artisan schedule:work
+    environment:
+      <<: *app-env
+      CONTAINER_ROLE: scheduler
+    volumes:
+      - ./.env:/var/www/html/.env
+    depends_on:
+      app:
+        condition: service_started
+    restart: unless-stopped
+
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-seo_analytics}
+      MYSQL_USER: ${DB_USERNAME:-seo}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-secret}
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-secret}
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${DB_PASSWORD:-secret}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.3
+    environment:
+      CLICKHOUSE_DB: ${CLICKHOUSE_DATABASE:-seo_analytics}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USERNAME:-default}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    ulimits:
+      nofile: { soft: 262144, hard: 262144 }
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8123/ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  clickhouse-data:

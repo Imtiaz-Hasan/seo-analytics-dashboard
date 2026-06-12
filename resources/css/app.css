@@ -1,0 +1,70 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    html {
+        -webkit-font-smoothing: antialiased;
+    }
+}
+
+@layer components {
+    /* Frosted card used across the dashboard. */
+    .card {
+        @apply bg-white dark:bg-gray-800/70 rounded-2xl shadow-sm ring-1 ring-gray-900/5 dark:ring-white/10 backdrop-blur;
+    }
+
+    .gradient-text {
+        @apply bg-clip-text text-transparent bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500;
+    }
+
+    .btn-primary {
+        @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:from-indigo-500 hover:to-violet-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:focus:ring-offset-gray-900;
+    }
+
+    .input {
+        @apply block w-full rounded-xl border-gray-300 dark:border-gray-700 dark:bg-gray-900/60 dark:text-gray-100 shadow-sm focus:border-indigo-500 focus:ring-indigo-500;
+    }
+}
+
+/* Subtle mesh-gradient app background. */
+.app-bg {
+    background-color: #f5f6fb;
+    background-image:
+        radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.10) 0px, transparent 55%),
+        radial-gradient(at 98% 2%, rgba(217, 70, 239, 0.08) 0px, transparent 50%);
+}
+.dark .app-bg {
+    background-color: #0a0e1a;
+    background-image:
+        radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.20) 0px, transparent 55%),
+        radial-gradient(at 98% 2%, rgba(217, 70, 239, 0.14) 0px, transparent 50%);
+}
+
+/* Auth screen background. */
+.auth-bg {
+    background: radial-gradient(at 20% 20%, rgba(99, 102, 241, 0.25), transparent 45%),
+                radial-gradient(at 80% 30%, rgba(217, 70, 239, 0.20), transparent 45%),
+                radial-gradient(at 50% 100%, rgba(56, 189, 248, 0.18), transparent 50%),
+                #0a0e1a;
+}
+
+.hover-lift {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.hover-lift:hover {
+    transform: translateY(-3px);
+}
+
+@keyframes rise {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: none; }
+}
+.animate-rise { animation: rise 0.45s cubic-bezier(0.21, 1, 0.4, 1) both; }
+
+/* Thin modern scrollbars. */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { border-radius: 9999px; }
+.dark ::-webkit-scrollbar-thumb { background: #334155; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; }
